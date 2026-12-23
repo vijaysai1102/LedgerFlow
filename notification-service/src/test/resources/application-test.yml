@@ -1,0 +1,19 @@
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    root: warn
+    org.springframework.kafka: error
+    com.ledgerflow.notification.event: "off"
+
+spring:
+  main:
+    banner-mode: "off"
+
+ledgerflow:
+  security:
+    jwt-secret: integration-test-secret-that-is-long-enough
+  events:
+    max-retries: 2
+    initial-backoff: 50ms
