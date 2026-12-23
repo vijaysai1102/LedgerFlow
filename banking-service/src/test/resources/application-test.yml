@@ -1,0 +1,18 @@
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    root: warn
+
+spring:
+  main:
+    banner-mode: "off"
+
+ledgerflow:
+  security:
+    jwt-secret: integration-test-secret-that-is-long-enough
+    refresh-cookie-secure: false
+  outbox:
+    # Tests publish explicitly, so they can look at rows before and after publishing.
+    enabled: false

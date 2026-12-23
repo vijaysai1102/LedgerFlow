@@ -1,0 +1,100 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: banking-service
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:15}
+      connection-timeout: 5000
+      # A blocked request fails with 409 after five seconds instead of holding a connection forever.
+      connection-init-sql: "SET lock_timeout = '5s'"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+        max.block.ms: 5000
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  threads:
+    virtual:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+    tags:
+      application: ${spring.application.name}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  level:
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: error
+
+ledgerflow:
+  security:
+    jwt-secret: ${JWT_SECRET}
+    issuer: ledgerflow
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:true}
+    max-failed-logins: 5
+    lockout-duration: 15m
+  limits:
+    max-transaction-amount: 10000.00
+    max-daily-outgoing-amount: 25000.00
+  monitoring:
+    daily-volume-threshold: 15000.00
+    large-transaction-threshold: 5000.00
+    velocity-count: 5
+    velocity-window: 10m
+    rejected-attempt-count: 3
+    rejected-attempt-window: 15m
+  outbox:
+    topic: ledgerflow.banking.events
+    batch-size: 100
+    poll-interval: 1s
+    enabled: true
+  demo:
+    enabled: ${DEMO_DATA_ENABLED:false}
+    password: ${DEMO_PASSWORD:}
