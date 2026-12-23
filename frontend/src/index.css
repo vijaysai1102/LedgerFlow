@@ -1,0 +1,57 @@
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-canvas: #f5f6f4;
+  --color-surface: #ffffff;
+  --color-ink: #1a2321;
+  --color-muted: #586461;
+  --color-line: #dfe3e0;
+  --color-brand: #0f5c4d;
+  --color-brand-strong: #0a4338;
+  --color-brand-soft: #e4efec;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbeae9;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fdf2dc;
+  --color-success: #006c10;
+  --color-success-soft: #e5f4e6;
+
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(10 25 21 / 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
