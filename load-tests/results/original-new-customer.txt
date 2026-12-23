@@ -1,0 +1,80 @@
+Limit  (cost=26.23..31.57 rows=20 width=338) (actual time=2.200..241.960 rows=2 loops=1)
+  Buffers: shared hit=5490 read=16523
+  ->  Nested Loop Left Join  (cost=26.23..101262.21 rows=379299 width=338) (actual time=2.197..241.955 rows=2 loops=1)
+        Buffers: shared hit=5490 read=16523
+        ->  Nested Loop Left Join  (cost=25.94..90962.01 rows=379299 width=330) (actual time=1.951..241.705 rows=2 loops=1)
+              Buffers: shared hit=5488 read=16522
+              ->  Nested Loop  (cost=25.65..80661.81 rows=379299 width=322) (actual time=1.116..240.865 rows=2 loops=1)
+                    Buffers: shared hit=5486 read=16521
+                    ->  Nested Loop  (cost=25.35..69956.45 rows=379299 width=295) (actual time=0.378..240.122 rows=2 loops=1)
+                          Buffers: shared hit=5484 read=16520
+                          ->  Index Scan using ix_transactions_created on transactions t  (cost=25.06..59257.13 rows=379299 width=268) (actual time=0.132..239.857 rows=2 loops=1)
+                                Filter: ((ANY (source_account_id = (hashed SubPlan 1).col1)) OR ((ANY (destination_account_id = (hashed SubPlan 2).col1)) AND (((status)::text <> 'REJECTED'::text) OR ((type)::text = 'DEPOSIT'::text))))
+                                Rows Removed by Filter: 505408
+                                Buffers: shared hit=5479 read=16519
+                                SubPlan 1
+                                  ->  Index Scan using ix_accounts_owner on accounts  (cost=0.28..12.31 rows=2 width=16) (actual time=0.027..0.028 rows=1 loops=1)
+                                        Index Cond: (owner_id = '299a3285-5747-4802-bd6f-da9f8a6d2047'::uuid)
+                                        Buffers: shared hit=3
+                                SubPlan 2
+                                  ->  Index Scan using ix_accounts_owner on accounts accounts_1  (cost=0.28..12.31 rows=2 width=16) (actual time=0.018..0.018 rows=1 loops=1)
+                                        Index Cond: (owner_id = '299a3285-5747-4802-bd6f-da9f8a6d2047'::uuid)
+                                        Buffers: shared hit=3
+                          ->  Memoize  (cost=0.29..0.31 rows=1 width=43) (actual time=0.128..0.128 rows=1 loops=2)
+                                Cache Key: t.source_account_id
+                                Cache Mode: logical
+                                Hits: 0  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                Buffers: shared hit=5 read=1
+                                ->  Index Scan using accounts_pkey on accounts s  (cost=0.28..0.30 rows=1 width=43) (actual time=0.022..0.022 rows=1 loops=2)
+                                      Index Cond: (id = t.source_account_id)
+                                      Buffers: shared hit=5 read=1
+                    ->  Memoize  (cost=0.29..0.31 rows=1 width=43) (actual time=0.368..0.368 rows=1 loops=2)
+                          Cache Key: t.destination_account_id
+                          Cache Mode: logical
+                          Hits: 1  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                          Buffers: shared hit=2 read=1
+                          ->  Index Scan using accounts_pkey on accounts d  (cost=0.28..0.30 rows=1 width=43) (actual time=0.245..0.245 rows=1 loops=1)
+                                Index Cond: (id = t.destination_account_id)
+                                Buffers: shared hit=2 read=1
+              ->  Memoize  (cost=0.29..0.38 rows=1 width=40) (actual time=0.384..0.384 rows=0 loops=2)
+                    Cache Key: s.owner_id
+                    Cache Mode: logical
+                    Hits: 0  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                    Buffers: shared hit=2 read=1
+                    ->  Index Scan using users_pkey on users su  (cost=0.28..0.37 rows=1 width=40) (actual time=0.271..0.271 rows=0 loops=2)
+                          Index Cond: (id = s.owner_id)
+                          Buffers: shared hit=2 read=1
+        ->  Memoize  (cost=0.29..0.38 rows=1 width=40) (actual time=0.119..0.120 rows=1 loops=2)
+              Cache Key: d.owner_id
+              Cache Mode: logical
+              Hits: 1  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+              Buffers: shared hit=2 read=1
+              ->  Index Scan using users_pkey on users du  (cost=0.28..0.37 rows=1 width=40) (actual time=0.056..0.056 rows=1 loops=1)
+                    Index Cond: (id = d.owner_id)
+                    Buffers: shared hit=2 read=1
+Planning:
+  Buffers: shared hit=42 read=16
+Planning Time: 2.288 ms
+Execution Time: 242.529 ms
+Finalize Aggregate  (cost=17991.39..17991.40 rows=1 width=8) (actual time=106.892..111.627 rows=1 loops=1)
+  Buffers: shared hit=8995 read=3382
+  ->  Gather  (cost=17991.18..17991.39 rows=2 width=8) (actual time=99.941..111.579 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=8995 read=3382
+        ->  Partial Aggregate  (cost=16991.18..16991.19 rows=1 width=8) (actual time=80.383..80.386 rows=1 loops=3)
+              Buffers: shared hit=8995 read=3382
+              ->  Parallel Seq Scan on transactions t  (cost=24.64..16596.07 rows=158041 width=0) (actual time=40.412..80.374 rows=1 loops=3)
+                    Filter: ((ANY (source_account_id = (hashed SubPlan 1).col1)) OR ((ANY (destination_account_id = (hashed SubPlan 2).col1)) AND (((status)::text <> 'REJECTED'::text) OR ((type)::text = 'DEPOSIT'::text))))
+                    Rows Removed by Filter: 168469
+                    Buffers: shared hit=8995 read=3382
+                    SubPlan 1
+                      ->  Index Scan using ix_accounts_owner on accounts  (cost=0.28..12.31 rows=2 width=16) (actual time=0.099..0.099 rows=1 loops=3)
+                            Index Cond: (owner_id = '299a3285-5747-4802-bd6f-da9f8a6d2047'::uuid)
+                            Buffers: shared hit=10 read=1
+                    SubPlan 2
+                      ->  Index Scan using ix_accounts_owner on accounts accounts_1  (cost=0.28..12.31 rows=2 width=16) (actual time=0.017..0.017 rows=1 loops=3)
+                            Index Cond: (owner_id = '299a3285-5747-4802-bd6f-da9f8a6d2047'::uuid)
+                            Buffers: shared hit=9
+Planning Time: 0.289 ms
+Execution Time: 111.899 ms

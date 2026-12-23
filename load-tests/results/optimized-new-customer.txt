@@ -1,0 +1,117 @@
+Limit  (cost=951.16..951.21 rows=20 width=340) (actual time=3.130..3.181 rows=16 loops=1)
+  Buffers: shared hit=386
+  CTE owned
+    ->  Bitmap Heap Scan on accounts  (cost=4.30..11.59 rows=2 width=16) (actual time=0.037..0.039 rows=1 loops=1)
+          Recheck Cond: (owner_id = '765785f3-7960-4f15-afeb-93e70e1d4910'::uuid)
+          Heap Blocks: exact=1
+          Buffers: shared hit=3
+          ->  Bitmap Index Scan on ix_accounts_owner  (cost=0.00..4.30 rows=2 width=0) (actual time=0.017..0.018 rows=1 loops=1)
+                Index Cond: (owner_id = '765785f3-7960-4f15-afeb-93e70e1d4910'::uuid)
+                Buffers: shared hit=2
+  ->  Sort  (cost=939.57..939.77 rows=80 width=340) (actual time=3.127..3.175 rows=16 loops=1)
+        Sort Key: t_1.created_at DESC, t_1.id DESC
+        Sort Method: quicksort  Memory: 29kB
+        Buffers: shared hit=386
+        ->  Nested Loop Left Join  (cost=686.26..937.44 rows=80 width=340) (actual time=2.437..3.126 rows=16 loops=1)
+              Buffers: shared hit=386
+              ->  Nested Loop Left Join  (cost=685.98..908.67 rows=80 width=331) (actual time=2.402..3.060 rows=16 loops=1)
+                    Buffers: shared hit=338
+                    ->  Hash Join  (cost=685.70..879.89 rows=80 width=322) (actual time=2.345..2.972 rows=16 loops=1)
+                          Hash Cond: (d.id = t_1.destination_account_id)
+                          Buffers: shared hit=293
+                          ->  Seq Scan on accounts d  (cost=0.00..177.47 rows=4247 width=43) (actual time=0.022..0.353 rows=4247 loops=1)
+                                Buffers: shared hit=135
+                          ->  Hash  (cost=684.70..684.70 rows=80 width=295) (actual time=2.142..2.187 rows=16 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                                Buffers: shared hit=158
+                                ->  Hash Join  (cost=490.50..684.70 rows=80 width=295) (actual time=1.300..2.129 rows=16 loops=1)
+                                      Hash Cond: (s.id = t_1.source_account_id)
+                                      Buffers: shared hit=158
+                                      ->  Seq Scan on accounts s  (cost=0.00..177.47 rows=4247 width=43) (actual time=0.006..0.770 rows=4247 loops=1)
+                                            Buffers: shared hit=135
+                                      ->  Hash  (cost=489.50..489.50 rows=80 width=268) (actual time=0.845..0.888 rows=16 loops=1)
+                                            Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                                            Buffers: shared hit=23
+                                            ->  Append  (cost=0.42..489.50 rows=80 width=268) (actual time=0.073..0.862 rows=16 loops=1)
+                                                  Buffers: shared hit=23
+                                                  ->  Nested Loop  (cost=0.42..163.19 rows=40 width=268) (actual time=0.072..0.086 rows=5 loops=1)
+                                                        Buffers: shared hit=11
+                                                        ->  CTE Scan on owned  (cost=0.00..0.04 rows=2 width=16) (actual time=0.040..0.041 rows=1 loops=1)
+                                                              Buffers: shared hit=3
+                                                        ->  Limit  (cost=0.42..81.37 rows=20 width=268) (actual time=0.029..0.039 rows=5 loops=1)
+                                                              Buffers: shared hit=8
+                                                              ->  Index Scan using ix_transactions_source_history on transactions t_1  (cost=0.42..510.42 rows=126 width=268) (actual time=0.027..0.036 rows=5 loops=1)
+                                                                    Index Cond: (source_account_id = owned.id)
+                                                                    Buffers: shared hit=8
+                                                  ->  Nested Loop  (cost=0.47..325.91 rows=40 width=268) (actual time=0.654..0.771 rows=11 loops=1)
+                                                        Buffers: shared hit=12
+                                                        ->  CTE Scan on owned owned_1  (cost=0.00..0.04 rows=2 width=16) (actual time=0.000..0.002 rows=1 loops=1)
+                                                        ->  Limit  (cost=0.47..162.74 rows=20 width=268) (actual time=0.648..0.758 rows=11 loops=1)
+                                                              Buffers: shared hit=12
+                                                              ->  Index Scan using ix_transactions_destination_history on transactions t_2  (cost=0.47..511.61 rows=63 width=268) (actual time=0.646..0.717 rows=11 loops=1)
+                                                                    Index Cond: (destination_account_id = owned_1.id)
+                                                                    Filter: ((NOT (ANY (source_account_id = (hashed SubPlan 2).col1))) AND (((status)::text <> 'REJECTED'::text) OR ((type)::text = 'DEPOSIT'::text)))
+                                                                    Buffers: shared hit=12
+                                                                    SubPlan 2
+                                                                      ->  CTE Scan on owned owned_2  (cost=0.00..0.04 rows=2 width=16) (actual time=0.000..0.004 rows=1 loops=1)
+                    ->  Index Scan using users_pkey on users su  (cost=0.28..0.36 rows=1 width=41) (actual time=0.005..0.005 rows=1 loops=16)
+                          Index Cond: (id = s.owner_id)
+                          Buffers: shared hit=45
+              ->  Index Scan using users_pkey on users du  (cost=0.28..0.36 rows=1 width=41) (actual time=0.003..0.003 rows=1 loops=16)
+                    Index Cond: (id = d.owner_id)
+                    Buffers: shared hit=48
+Planning:
+  Buffers: shared hit=28
+Planning Time: 1.839 ms
+Execution Time: 3.737 ms
+Result  (cost=974.15..974.16 rows=1 width=8) (actual time=0.188..0.191 rows=1 loops=1)
+  Buffers: shared hit=23
+  CTE owned
+    ->  Bitmap Heap Scan on accounts  (cost=4.30..11.59 rows=2 width=16) (actual time=0.022..0.023 rows=1 loops=1)
+          Recheck Cond: (owner_id = '765785f3-7960-4f15-afeb-93e70e1d4910'::uuid)
+          Heap Blocks: exact=1
+          Buffers: shared hit=3
+          ->  Bitmap Index Scan on ix_accounts_owner  (cost=0.00..4.30 rows=2 width=0) (actual time=0.009..0.009 rows=1 loops=1)
+                Index Cond: (owner_id = '765785f3-7960-4f15-afeb-93e70e1d4910'::uuid)
+                Buffers: shared hit=2
+  InitPlan 2
+    ->  Aggregate  (cost=20.47..20.48 rows=1 width=8) (actual time=0.105..0.106 rows=1 loops=1)
+          Buffers: shared hit=12
+          ->  Nested Loop  (cost=0.47..19.84 rows=253 width=0) (actual time=0.094..0.102 rows=5 loops=1)
+                Buffers: shared hit=12
+                ->  Unique  (cost=0.05..0.06 rows=2 width=16) (actual time=0.057..0.058 rows=1 loops=1)
+                      Buffers: shared hit=3
+                      ->  Sort  (cost=0.05..0.06 rows=2 width=16) (actual time=0.057..0.057 rows=1 loops=1)
+                            Sort Key: owned.id
+                            Sort Method: quicksort  Memory: 25kB
+                            Buffers: shared hit=3
+                            ->  CTE Scan on owned  (cost=0.00..0.04 rows=2 width=16) (actual time=0.028..0.029 rows=1 loops=1)
+                                  Buffers: shared hit=3
+                ->  Index Only Scan using ix_transactions_source_history on transactions t  (cost=0.42..8.63 rows=126 width=16) (actual time=0.035..0.042 rows=5 loops=1)
+                      Index Cond: (source_account_id = owned.id)
+                      Heap Fetches: 5
+                      Buffers: shared hit=9
+  InitPlan 4
+    ->  Aggregate  (cost=942.07..942.08 rows=1 width=8) (actual time=0.078..0.079 rows=1 loops=1)
+          Buffers: shared hit=11
+          ->  Nested Loop  (cost=5.48..941.75 rows=126 width=0) (actual time=0.063..0.078 rows=11 loops=1)
+                Buffers: shared hit=11
+                ->  Unique  (cost=0.05..0.06 rows=2 width=16) (actual time=0.023..0.023 rows=1 loops=1)
+                      ->  Sort  (cost=0.05..0.06 rows=2 width=16) (actual time=0.022..0.023 rows=1 loops=1)
+                            Sort Key: owned_2.id
+                            Sort Method: quicksort  Memory: 25kB
+                            ->  CTE Scan on owned owned_2  (cost=0.00..0.04 rows=2 width=16) (actual time=0.000..0.000 rows=1 loops=1)
+                ->  Bitmap Heap Scan on transactions t_1  (cost=5.43..470.22 rows=63 width=16) (actual time=0.039..0.053 rows=11 loops=1)
+                      Recheck Cond: (destination_account_id = owned_2.id)
+                      Filter: ((NOT (ANY (source_account_id = (hashed SubPlan 3).col1))) AND (((status)::text <> 'REJECTED'::text) OR ((type)::text = 'DEPOSIT'::text)))
+                      Heap Blocks: exact=8
+                      Buffers: shared hit=11
+                      ->  Bitmap Index Scan on ix_transactions_destination_history  (cost=0.00..5.37 rows=126 width=0) (actual time=0.024..0.024 rows=11 loops=1)
+                            Index Cond: (destination_account_id = owned_2.id)
+                            Buffers: shared hit=3
+                      SubPlan 3
+                        ->  CTE Scan on owned owned_1  (cost=0.00..0.04 rows=2 width=16) (actual time=0.000..0.000 rows=1 loops=1)
+Planning:
+  Buffers: shared hit=17
+Planning Time: 1.161 ms
+Execution Time: 0.726 ms

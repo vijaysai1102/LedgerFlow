@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,24 +24,39 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TransactionQueries {
 
-    private static final String SELECT_VIEW = """
+    private static final String VIEW_COLUMNS = """
             SELECT t.*, s.account_number AS source_number, s.nickname AS source_nickname, s.owner_id AS source_owner,
                    su.full_name AS source_name, d.account_number AS destination_number,
                    d.nickname AS destination_nickname, d.owner_id AS destination_owner,
                    du.full_name AS destination_name
-            FROM transactions t
+            """;
+    private static final String PARTY_JOINS = """
             JOIN accounts s ON s.id = t.source_account_id
             JOIN accounts d ON d.id = t.destination_account_id
             LEFT JOIN users su ON su.id = s.owner_id
             LEFT JOIN users du ON du.id = d.owner_id
             """;
+    private static final String SELECT_VIEW = VIEW_COLUMNS + " FROM transactions t " + PARTY_JOINS;
     // The receiving side never sees a rejected attempt.
     private static final String VISIBLE_TO_CUSTOMER = """
             (t.source_account_id IN (SELECT id FROM accounts WHERE owner_id = :viewerId)
              OR (t.destination_account_id IN (SELECT id FROM accounts WHERE owner_id = :viewerId)
                  AND (t.status <> 'REJECTED' OR t.type = 'DEPOSIT')))
             """;
-    private static final String NEWEST_FIRST = " ORDER BY t.created_at DESC, t.id DESC LIMIT :limit OFFSET :offset";
+    private static final String NEWEST_FIRST = " ORDER BY t.created_at DESC, t.id DESC ";
+    private static final String PAGE = " LIMIT :limit OFFSET :offset";
+
+    /*
+     * A single OR over both sides of a transaction cannot use an index in date order, so PostgreSQL reads the whole
+     * table for a customer with few transactions. Each side is therefore queried on its own. A transaction between
+     * two accounts of the same customer belongs to the sent side only, so none appears twice.
+     */
+    private static final String OWNED_ACCOUNTS = "WITH owned AS (SELECT id FROM accounts WHERE owner_id = :viewerId) ";
+    private static final String SENT = "t.source_account_id = owned.id";
+    private static final String RECEIVED = """
+            t.destination_account_id = owned.id AND t.source_account_id NOT IN (SELECT id FROM owned)
+            AND (t.status <> 'REJECTED' OR t.type = 'DEPOSIT')
+            """;
 
     private final JdbcClient jdbc;
 
@@ -50,13 +66,43 @@ public class TransactionQueries {
 
     public PageResponse<TransactionView> searchForCustomer(UUID viewerId, TransactionFilter filter, int page,
             int size) {
-        List<String> conditions = new ArrayList<>(List.of(VISIBLE_TO_CUSTOMER));
-        Map<String, Object> parameters = new HashMap<>(Map.of("viewerId", viewerId));
-        return search(conditions, parameters, filter, page, size, viewerId);
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("viewerId", viewerId);
+        String filters = and(filterConditions(filter, parameters));
+        long total = jdbc.sql(OWNED_ACCOUNTS + "SELECT (" + countSide(SENT, filters) + ") + ("
+                + countSide(RECEIVED, filters) + ")").params(parameters).query(Long.class).single();
+
+        long offset = (long) page * size;
+        parameters.put("limit", size);
+        parameters.put("offset", offset);
+        // The page can come entirely from one side, so each side must supply every row up to its end.
+        parameters.put("window", offset + size);
+        List<TransactionView> items = jdbc.sql(OWNED_ACCOUNTS + VIEW_COLUMNS + " FROM (" + newestOfSide(SENT, filters)
+                        + " UNION ALL " + newestOfSide(RECEIVED, filters) + ") t " + PARTY_JOINS + NEWEST_FIRST + PAGE)
+                .params(parameters).query((row, index) -> toView(row, viewerId)).list();
+        return PageResponse.of(items, page, size, total);
+    }
+
+    private static String countSide(String side, String filters) {
+        return "SELECT count(*) FROM owned JOIN transactions t ON " + side + filters;
+    }
+
+    private static String newestOfSide(String side, String filters) {
+        return "SELECT newest.* FROM owned CROSS JOIN LATERAL (SELECT t.* FROM transactions t WHERE " + side + filters
+                + NEWEST_FIRST + "LIMIT :window) newest";
     }
 
     public PageResponse<TransactionView> searchAll(TransactionFilter filter, int page, int size) {
-        return search(new ArrayList<>(List.of("TRUE")), new HashMap<>(), filter, page, size, null);
+        Map<String, Object> parameters = new HashMap<>();
+        List<String> conditions = filterConditions(filter, parameters);
+        String where = " WHERE TRUE" + and(conditions);
+        long total = jdbc.sql("SELECT count(*) FROM transactions t" + where).params(parameters)
+                .query(Long.class).single();
+        parameters.put("limit", size);
+        parameters.put("offset", (long) page * size);
+        List<TransactionView> items = jdbc.sql(SELECT_VIEW + where + NEWEST_FIRST + PAGE).params(parameters)
+                .query((row, index) -> toView(row, null)).list();
+        return PageResponse.of(items, page, size, total);
     }
 
     public Optional<TransactionView> findForCustomer(UUID viewerId, UUID transactionId) {
@@ -70,20 +116,12 @@ public class TransactionQueries {
                 .query((row, index) -> toView(row, null)).optional();
     }
 
-    private PageResponse<TransactionView> search(List<String> conditions, Map<String, Object> parameters,
-            TransactionFilter filter, int page, int size, UUID viewerId) {
-        addFilter(filter, conditions, parameters);
-        String where = " WHERE " + String.join(" AND ", conditions);
-        long total = jdbc.sql("SELECT count(*) FROM transactions t" + where).params(parameters)
-                .query(Long.class).single();
-        parameters.put("limit", size);
-        parameters.put("offset", (long) page * size);
-        List<TransactionView> items = jdbc.sql(SELECT_VIEW + where + NEWEST_FIRST).params(parameters)
-                .query((row, index) -> toView(row, viewerId)).list();
-        return PageResponse.of(items, page, size, total);
+    private static String and(List<String> conditions) {
+        return conditions.stream().map(condition -> " AND " + condition).collect(Collectors.joining());
     }
 
-    private static void addFilter(TransactionFilter filter, List<String> conditions, Map<String, Object> parameters) {
+    private static List<String> filterConditions(TransactionFilter filter, Map<String, Object> parameters) {
+        List<String> conditions = new ArrayList<>();
         if (filter.accountId() != null) {
             conditions.add("(t.source_account_id = :accountId OR t.destination_account_id = :accountId)");
             parameters.put("accountId", filter.accountId());
@@ -116,6 +154,7 @@ public class TransactionQueries {
             conditions.add("(t.description ILIKE :search ESCAPE '!' OR t.reference ILIKE :search ESCAPE '!')");
             parameters.put("search", "%" + escapeLike(filter.search().strip()) + "%");
         }
+        return conditions;
     }
 
     private static String escapeLike(String text) {

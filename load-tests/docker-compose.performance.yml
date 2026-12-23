@@ -1,0 +1,7 @@
+# Points the banking API at a separate, large database. Use together with docker-compose.yml.
+services:
+  banking-service:
+    image: ${BANKING_IMAGE:-ledgerflow/banking-service}
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ledgerflow_performance
+      DEMO_DATA_ENABLED: "true"

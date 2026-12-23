@@ -1,0 +1,240 @@
+{
+  "label": "before",
+  "measuredAt": "2026-12-23T01:26:45.7055375Z",
+  "runs": [
+    {
+      "load": {
+        "vus": 10,
+        "duration": "20s",
+        "requests": 31,
+        "requestsPerSecond": 1.55,
+        "endpoints": [
+          {
+            "endpoint": "accounts",
+            "requests": 15,
+            "averageMs": 379.7135654,
+            "medianMs": 326.544361,
+            "p95Ms": 623.6120221999997,
+            "maxMs": 807.591009,
+            "errorRate": 0
+          },
+          {
+            "endpoint": "history",
+            "requests": 10,
+            "averageMs": 24397.2973458,
+            "medianMs": 25379.721210000003,
+            "p95Ms": 26126.3495343,
+            "maxMs": 26138.359407,
+            "errorRate": 0
+          },
+          {
+            "endpoint": "transfer",
+            "requests": 6,
+            "averageMs": 1858.486312,
+            "medianMs": 1615.488962,
+            "p95Ms": 2901.475934,
+            "maxMs": 3153.260922,
+            "errorRate": 0
+          }
+        ]
+      },
+      "thresholdsPassed": true,
+      "slowestQueries": [
+        {
+          "calls": 10,
+          "meanMs": 18155.168,
+          "totalMs": 181552,
+          "query": "SELECT t.*, s.account_number AS source_number, s.nickname AS source_nickname, s.owner_id AS source_owner, su.f"
+        },
+        {
+          "calls": 10,
+          "meanMs": 5661.121,
+          "totalMs": 56611,
+          "query": "SELECT count(*) FROM transactions t WHERE (t.source_account_id IN (SELECT id FROM accounts WHERE owner_id = $1"
+        },
+        {
+          "calls": 32,
+          "meanMs": 31.303,
+          "totalMs": 1002,
+          "query": "insert into ledger_entries (account_id,amount,balance_after,created_at,direction,transaction_id) values ($1,$2"
+        },
+        {
+          "calls": 16,
+          "meanMs": 22.137,
+          "totalMs": 354,
+          "query": "insert into transactions (amount,category,correlation_id,created_at,currency,description,destination_account_i"
+        },
+        {
+          "calls": 16,
+          "meanMs": 15.95,
+          "totalMs": 255,
+          "query": "select a1_0.id,a1_0.account_number,a1_0.balance,a1_0.created_at,a1_0.currency,a1_0.nickname,a1_0.owner_id,a1_0"
+        },
+        {
+          "calls": 12,
+          "meanMs": 20.359,
+          "totalMs": 244,
+          "query": "SELECT coalesce(sum(amount), $3) FROM transactions WHERE source_account_id = $1 AND created_at >= $2 AND statu"
+        }
+      ],
+      "ledgerBalanced": true,
+      "ledgerTransactions": 505311
+    },
+    {
+      "load": {
+        "vus": 25,
+        "duration": "20s",
+        "requests": 102,
+        "requestsPerSecond": 5.1,
+        "endpoints": [
+          {
+            "endpoint": "accounts",
+            "requests": 47,
+            "averageMs": 2194.4690167021267,
+            "medianMs": 1298.339057,
+            "p95Ms": 5751.566169699997,
+            "maxMs": 6508.89655,
+            "errorRate": 0.1702127659574468
+          },
+          {
+            "endpoint": "history",
+            "requests": 37,
+            "averageMs": 12448.369075972972,
+            "medianMs": 13358.245356,
+            "p95Ms": 18143.836471,
+            "maxMs": 18282.4624,
+            "errorRate": 0.1891891891891892
+          },
+          {
+            "endpoint": "transfer",
+            "requests": 18,
+            "averageMs": 2976.113279388889,
+            "medianMs": 2012.707417,
+            "p95Ms": 6477.1099802,
+            "maxMs": 6546.724698,
+            "errorRate": 0.2777777777777778
+          }
+        ]
+      },
+      "thresholdsPassed": false,
+      "slowestQueries": [
+        {
+          "calls": 30,
+          "meanMs": 7476.561,
+          "totalMs": 224297,
+          "query": "SELECT t.*, s.account_number AS source_number, s.nickname AS source_nickname, s.owner_id AS source_owner, su.f"
+        },
+        {
+          "calls": 30,
+          "meanMs": 4764.557,
+          "totalMs": 142937,
+          "query": "SELECT count(*) FROM transactions t WHERE (t.source_account_id IN (SELECT id FROM accounts WHERE owner_id = $1"
+        },
+        {
+          "calls": 40,
+          "meanMs": 33.148,
+          "totalMs": 1326,
+          "query": "insert into transactions (amount,category,correlation_id,created_at,currency,description,destination_account_i"
+        },
+        {
+          "calls": 80,
+          "meanMs": 15.698,
+          "totalMs": 1256,
+          "query": "insert into ledger_entries (account_id,amount,balance_after,created_at,direction,transaction_id) values ($1,$2"
+        },
+        {
+          "calls": 120,
+          "meanMs": 6.542,
+          "totalMs": 785,
+          "query": "SELECT assert_transaction_balanced(NEW.id)"
+        },
+        {
+          "calls": 40,
+          "meanMs": 17.554,
+          "totalMs": 702,
+          "query": "INSERT INTO idempotency_records (user_id, idempotency_key, request_hash, created_at) VALUES ($1, $2, $3, $4) O"
+        }
+      ],
+      "ledgerBalanced": true,
+      "ledgerTransactions": 505351
+    },
+    {
+      "load": {
+        "vus": 50,
+        "duration": "20s",
+        "requests": 171,
+        "requestsPerSecond": 8.55,
+        "endpoints": [
+          {
+            "endpoint": "accounts",
+            "requests": 73,
+            "averageMs": 4863.3543765205495,
+            "medianMs": 5131.597238,
+            "p95Ms": 7447.409046,
+            "maxMs": 8554.988076,
+            "errorRate": 0.7808219178082192
+          },
+          {
+            "endpoint": "history",
+            "requests": 70,
+            "averageMs": 10794.296521171429,
+            "medianMs": 5151.740608,
+            "p95Ms": 30531.73944065,
+            "maxMs": 30569.098496,
+            "errorRate": 0.7857142857142857
+          },
+          {
+            "endpoint": "transfer",
+            "requests": 28,
+            "averageMs": 5477.950182249998,
+            "medianMs": 5176.346648500001,
+            "p95Ms": 8970.51460275,
+            "maxMs": 9527.88104,
+            "errorRate": 0.7857142857142857
+          }
+        ]
+      },
+      "thresholdsPassed": false,
+      "slowestQueries": [
+        {
+          "calls": 15,
+          "meanMs": 19702.178,
+          "totalMs": 295533,
+          "query": "SELECT t.*, s.account_number AS source_number, s.nickname AS source_nickname, s.owner_id AS source_owner, su.f"
+        },
+        {
+          "calls": 15,
+          "meanMs": 8634.913,
+          "totalMs": 129524,
+          "query": "SELECT count(*) FROM transactions t WHERE (t.source_account_id IN (SELECT id FROM accounts WHERE owner_id = $1"
+        },
+        {
+          "calls": 174,
+          "meanMs": 15.72,
+          "totalMs": 2735,
+          "query": "SELECT assert_transaction_balanced(NEW.id)"
+        },
+        {
+          "calls": 116,
+          "meanMs": 10.918,
+          "totalMs": 1266,
+          "query": "insert into ledger_entries (account_id,amount,balance_after,created_at,direction,transaction_id) values ($1,$2"
+        },
+        {
+          "calls": 58,
+          "meanMs": 20.366,
+          "totalMs": 1181,
+          "query": "insert into transactions (amount,category,correlation_id,created_at,currency,description,destination_account_i"
+        },
+        {
+          "calls": 58,
+          "meanMs": 9.267,
+          "totalMs": 537,
+          "query": "INSERT INTO idempotency_records (user_id, idempotency_key, request_hash, created_at) VALUES ($1, $2, $3, $4) O"
+        }
+      ],
+      "ledgerBalanced": true,
+      "ledgerTransactions": 505409
+    }
+  ]
+}

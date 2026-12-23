@@ -7,6 +7,8 @@ import com.ledgerflow.banking.support.BankingApi.Session;
 import com.ledgerflow.banking.support.BankingApi.TestAccount;
 import com.ledgerflow.banking.support.IntegrationTest;
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -194,6 +196,26 @@ class TransferIT extends IntegrationTest {
         Response received = api.get(receiver, "/api/v1/transactions").expect(200);
         assertThat(received.body().path("totalItems").asInt()).isEqualTo(3);
         JsonAssertions.assertCounterpartyIsMasked(received.body().path("items").get(0).path("source"), source.number());
+    }
+
+    @Test
+    void historyMergesBothSidesNewestFirstWithoutDuplicatesOrGaps() {
+        TestAccount savings = api.openAccount(sender, "0.00");
+        TestAccount receiverAccount = destination;
+        api.transfer(sender, source, savings, "11.00").expect(201);
+        api.transfer(sender, source, receiverAccount, "12.00").expect(201);
+        api.transfer(receiver, receiverAccount, savings, "3.00").expect(201);
+        api.transfer(sender, savings, source, "900.00").expect(422);
+        api.transfer(receiver, receiverAccount, savings, "900.00").expect(422);
+
+        List<String> paged = new ArrayList<>();
+        for (int page = 0; page < 5; page++) {
+            search("size=1&page=" + page).body().path("items").forEach(item -> paged.add(item.path("amount").asText()));
+        }
+
+        // The last rejection belongs to the other customer, so it is not shown here.
+        assertThat(paged).containsExactly("900.00", "3.00", "12.00", "11.00", "500.00");
+        assertThat(search("size=50").body().path("totalItems").asInt()).isEqualTo(5);
     }
 
     @Test
