@@ -73,7 +73,7 @@ Limit (actual time=0.029..0.039 rows=5 loops=1)
   -> Index Scan using ix_transactions_source_history on transactions t_1
 ```
 
-Execution time from `EXPLAIN ANALYZE`, median of 5 runs with a warm cache and no other load:
+Execution time from `EXPLAIN ANALYZE`, median of 5 runs with a warm cache, while k6 was not running:
 
 | Customer | Page, before | Page, after | Count, before | Count, after |
 |---|---|---|---|---|
