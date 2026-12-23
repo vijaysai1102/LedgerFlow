@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  labels: { app: notification-service }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: notification-service }
+  template:
+    metadata:
+      labels: { app: notification-service }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8081"
+    spec:
+      terminationGracePeriodSeconds: 45
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: notification-service
+          image: ledgerflow/notification-service:1.0.0
+          ports:
+            - { name: http, containerPort: 8081 }
+          env:
+            - name: DATABASE_URL
+              valueFrom: { configMapKeyRef: { name: ledgerflow-config, key: NOTIFICATION_DATABASE_URL } }
+            - name: DATABASE_USERNAME
+              valueFrom: { secretKeyRef: { name: ledgerflow-secrets, key: NOTIFICATION_DATABASE_USERNAME } }
+            - name: DATABASE_PASSWORD
+              valueFrom: { secretKeyRef: { name: ledgerflow-secrets, key: NOTIFICATION_DATABASE_PASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: ledgerflow-secrets, key: JWT_SECRET } }
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom: { configMapKeyRef: { name: ledgerflow-config, key: KAFKA_BOOTSTRAP_SERVERS } }
+          # Flyway runs before the port opens, so a first start can take a while.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 768Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+spec:
+  selector: { app: notification-service }
+  ports:
+    - { name: http, port: 8081, targetPort: http }

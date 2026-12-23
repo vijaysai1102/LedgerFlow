@@ -1,0 +1,11 @@
+# PostgreSQL and Kafka are expected to exist already. Point these values at them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ledgerflow-config
+data:
+  BANKING_DATABASE_URL: jdbc:postgresql://postgres:5432/ledgerflow_banking
+  NOTIFICATION_DATABASE_URL: jdbc:postgresql://postgres:5432/ledgerflow_notifications
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  REFRESH_COOKIE_SECURE: "true"
+  DEMO_DATA_ENABLED: "false"

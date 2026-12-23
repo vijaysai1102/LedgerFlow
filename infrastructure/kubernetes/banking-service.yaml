@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: banking-service
+  labels: { app: banking-service }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: banking-service }
+  template:
+    metadata:
+      labels: { app: banking-service }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      terminationGracePeriodSeconds: 45
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: banking-service
+          image: ledgerflow/banking-service:1.0.0
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - name: DATABASE_URL
+              valueFrom: { configMapKeyRef: { name: ledgerflow-config, key: BANKING_DATABASE_URL } }
+            - name: DATABASE_USERNAME
+              valueFrom: { secretKeyRef: { name: ledgerflow-secrets, key: BANKING_DATABASE_USERNAME } }
+            - name: DATABASE_PASSWORD
+              valueFrom: { secretKeyRef: { name: ledgerflow-secrets, key: BANKING_DATABASE_PASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: ledgerflow-secrets, key: JWT_SECRET } }
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom: { configMapKeyRef: { name: ledgerflow-config, key: KAFKA_BOOTSTRAP_SERVERS } }
+            - name: REFRESH_COOKIE_SECURE
+              valueFrom: { configMapKeyRef: { name: ledgerflow-config, key: REFRESH_COOKIE_SECURE } }
+            - name: DEMO_DATA_ENABLED
+              valueFrom: { configMapKeyRef: { name: ledgerflow-config, key: DEMO_DATA_ENABLED } }
+          # Flyway runs before the port opens, so a first start can take a while.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 768Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: banking-service
+spec:
+  selector: { app: banking-service }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
