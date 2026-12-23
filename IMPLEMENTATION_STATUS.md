@@ -25,7 +25,7 @@ Last updated 2026-12-22. Tickets are described in [the plan](docs/IMPLEMENTATION
 | LF-601 Images and Compose | Done | All services reported healthy |
 | LF-602 Monitoring | Done | Prometheus scraped both services; every dashboard panel's query returned data |
 | LF-603 Kubernetes manifests | **Not run on a cluster** | `kubeconform -strict`: 8 of 8 valid. The machine has too little memory for a cluster |
-| LF-604 GitHub Actions | **Not run on GitHub** | `actionlint` found no problems. The repository has not been pushed |
+| LF-604 GitHub Actions | Done | [First run](https://github.com/vijaysai1102/LedgerFlow/actions/runs/51250144751): all 7 jobs passed |
 | LF-701 Load tests | Done | 10, 25 and 50 users; ledger balanced after every run |
 | LF-702 Query optimization | Done | Before and after in the performance report |
 | LF-703 Documentation | Done | |

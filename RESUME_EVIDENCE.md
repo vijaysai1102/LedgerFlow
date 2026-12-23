@@ -16,10 +16,11 @@ Every number here was measured in this repository on 2026-12-22. Funds and users
 | Opposing transfers | 60 in both directions: no deadlock, exact balances | `ConcurrencyIT` |
 | History page, new customer | 280 ms to 2.9 ms (median, 504,000 transactions) | [Report](docs/performance-results.md) |
 | 50 virtual users | 8.6 to 75.3 requests/s; errors 78.4% to 0% | Same report |
+| CI pipeline | All 7 jobs passed: tests, coverage, manifest checks, image builds | [GitHub Actions](https://github.com/vijaysai1102/LedgerFlow/actions/runs/51250144751) |
 | Ledger after load tests | Balanced after all six runs | Same report |
 
 **Stack:** Java 17, Spring Boot 3.5, PostgreSQL 17, Flyway, Kafka 3.9, React 19, TypeScript, Vite, Tailwind CSS, TanStack
-Query, Recharts, Docker Compose, Prometheus, Grafana, JUnit 5, Mockito, Testcontainers, Vitest, Playwright, k6.
+Query, Recharts, Docker Compose, GitHub Actions, Prometheus, Grafana, JUnit 5, Mockito, Testcontainers, Vitest, Playwright, k6.
 
 ## Résumé bullets
 
@@ -35,5 +36,5 @@ Query, Recharts, Docker Compose, Prometheus, Grafana, JUnit 5, Mockito, Testcont
 ## Do not claim
 
 - Production use, real money, real customers or regulatory compliance.
-- Running on Kubernetes or a passing CI pipeline: the files are validated, but neither has been run.
+- Running on Kubernetes: the manifests are validated, but have not run on a cluster.
 - The load-test numbers as capacity. They come from one short run per level on a laptop.

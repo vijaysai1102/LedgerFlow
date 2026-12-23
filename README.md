@@ -1,5 +1,7 @@
 # LedgerFlow
 
+[![CI](https://github.com/vijaysai1102/LedgerFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/vijaysai1102/LedgerFlow/actions/workflows/ci.yml)
+
 A digital banking platform for learning and demonstration. Customers hold accounts and send money, administrators review
 activity, and auditors check that the books balance.
 
@@ -127,7 +129,6 @@ The ledger balanced after every run. Conditions and limitations are in the [full
 
 - The Kubernetes manifests passed schema validation but have not run on a cluster. They expect PostgreSQL and Kafka to
   exist, and they contain no ingress.
-- The GitHub Actions workflow passed a linter but has not run on GitHub.
 - Compose runs a single Kafka broker and a single PostgreSQL server without TLS.
 - Emails are simulated: the service only logs them.
 - Messages in the dead-letter topic must be replayed by hand. Old outbox rows and idempotency keys are not deleted.
