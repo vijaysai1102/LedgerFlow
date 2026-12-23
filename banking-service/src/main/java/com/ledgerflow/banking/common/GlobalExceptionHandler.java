@@ -14,6 +14,8 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,6 +28,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final String VALIDATION_CODE = "VALIDATION_FAILED";
+
+    private static final String RETRY_AFTER_SECONDS = "2";
 
     record FieldProblem(String field, String message) {
     }
@@ -58,6 +62,16 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleIntegrity(DataIntegrityViolationException exception) {
         log.error("Database constraint rejected a write", exception);
         return Problems.of(HttpStatus.CONFLICT, "DATA_CONFLICT", "The request conflicts with existing data");
+    }
+
+    /** All database connections are busy. Nothing was written, so the client may safely try again. */
+    @ExceptionHandler({CannotCreateTransactionException.class, CannotGetJdbcConnectionException.class})
+    ResponseEntity<ProblemDetail> handleOverload(RuntimeException exception) {
+        log.warn("No database connection available: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
+                .body(Problems.of(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_BUSY",
+                        "LedgerFlow is busy right now. Please try again in a moment."));
     }
 
     @ExceptionHandler(Exception.class)

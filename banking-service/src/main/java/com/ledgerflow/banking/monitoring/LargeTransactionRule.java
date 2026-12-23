@@ -22,7 +22,8 @@ class LargeTransactionRule implements MonitoringRule {
                 && transaction.getAmount().compareTo(properties.largeTransactionThreshold()) >= 0;
         return isLarge
                 ? Optional.of(new RuleHit(CODE, FlagSeverity.MEDIUM, "Amount " + transaction.getAmount()
-                        + " reached the large-transaction threshold of " + properties.largeTransactionThreshold()))
+                        + " reached the large-transaction threshold of "
+                        + properties.largeTransactionThreshold().toPlainString()))
                 : Optional.empty();
     }
 }
